@@ -226,12 +226,13 @@
     <div class="mic-wrap">
       <button class="mic-btn" id="btnMic" onclick="alternarGravacao()">🎤</button>
       <div class="mic-status" id="micStatus">Toque para começar a falar</div>
+      <button class="btn-outline" id="btnNovoItem" style="display:none" onclick="marcarNovoItem()">➕ Próximo item</button>
     </div>
 
     <div class="field">
       <label for="texto">Transcrição (pode editar antes de organizar)</label>
       <textarea id="texto" placeholder="Ex: 10 sacos de cimento, 5 metros de fio, 2 latas de tinta branca..."></textarea>
-      <p class="hint">Fale naturalmente, um item após o outro. Não precisa seguir um formato fixo.</p>
+      <p class="hint">Fale um item, toque em "Próximo item", fale o outro, e assim por diante. Isso garante que a lista separe certo cada material.</p>
     </div>
 
     <button class="btn-primary btn-full" onclick="processarTexto()">Organizar lista</button>
@@ -370,6 +371,7 @@ function alternarGravacao(){
       recognition.start();
       gravando = true;
       document.getElementById('btnMic').classList.add('gravando');
+      document.getElementById('btnNovoItem').style.display = 'inline-flex';
       const st = document.getElementById('micStatus');
       st.textContent = 'Ouvindo... toque para parar';
       st.classList.add('on');
@@ -382,9 +384,18 @@ function alternarGravacao(){
 function pararVisual(){
   gravando = false;
   document.getElementById('btnMic').classList.remove('gravando');
+  document.getElementById('btnNovoItem').style.display = 'none';
   const st = document.getElementById('micStatus');
   st.textContent = 'Toque para começar a falar';
   st.classList.remove('on');
+}
+
+function marcarNovoItem(){
+  if(!gravando) return;
+  transcricaoAcumulada = transcricaoAcumulada.trim() + '\n';
+  document.getElementById('texto').value = transcricaoAcumulada;
+  salvarRascunho();
+  toast('Novo item marcado', 'ok');
 }
 
 /* ---------- Tabela de materiais ---------- */
