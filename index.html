@@ -421,7 +421,7 @@ const UNIDADE_REGEX = new RegExp('^(' + UNIDADES.join('|') + ')(?=\\s|$)\\s*(?:d
 
 function dividirEmSegmentos(texto){
   return texto
-    .split(/[,.;\n]|(?:\s+e\s+(?=\d))/i)
+    .split(/\s{2,}|[,;](?!\d)|\.(?!\d)|\n+|(?:\s+e\s+(?=\d))/i)
     .map(s => s.trim())
     .filter(Boolean);
 }
