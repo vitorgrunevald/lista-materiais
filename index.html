@@ -299,6 +299,7 @@ function toast(msg, tipo=''){
 let recognition = null;
 let gravando = false;
 let deveContinuar = false; // usado para reiniciar automaticamente se o Chrome parar sozinho
+let transcricaoAcumulada = ''; // guarda o texto já confirmado, mesmo quando o reconhecimento reinicia sozinho
 
 const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
 
@@ -306,15 +307,23 @@ if(SpeechRecognitionAPI){
   recognition = new SpeechRecognitionAPI();
   recognition.lang = 'pt-BR';
   recognition.continuous = true;
-  recognition.interimResults = true;
+  // No Chrome do Android, os resultados "provisórios" (interimResults) têm um bug
+  // conhecido: eles se acumulam duplicados em vez de serem substituídos. Por isso
+  // usamos apenas os resultados finais, que são confiáveis.
+  recognition.interimResults = false;
 
   recognition.onresult = function(event){
-    let texto = '';
-    for(let i=0;i<event.results.length;i++){
-      texto += event.results[i][0].transcript + ' ';
+    let novoTrecho = '';
+    for(let i = event.resultIndex; i < event.results.length; i++){
+      if(event.results[i].isFinal){
+        novoTrecho += event.results[i][0].transcript + ' ';
+      }
     }
-    document.getElementById('texto').value = texto.trim();
-    salvarRascunho();
+    if(novoTrecho){
+      transcricaoAcumulada += novoTrecho;
+      document.getElementById('texto').value = transcricaoAcumulada.trim();
+      salvarRascunho();
+    }
   };
 
   recognition.onerror = function(event){
@@ -353,6 +362,10 @@ function alternarGravacao(){
     recognition.stop();
   } else {
     deveContinuar = true;
+    // Começa a nova gravação a partir do que já está escrito (inclui edições manuais),
+    // e só vai completando com o texto confirmado a partir daqui.
+    transcricaoAcumulada = document.getElementById('texto').value;
+    if(transcricaoAcumulada && !transcricaoAcumulada.endsWith(' ')) transcricaoAcumulada += ' ';
     try{
       recognition.start();
       gravando = true;
