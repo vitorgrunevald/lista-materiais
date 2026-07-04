@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1e293b">
+<title>Lista de Materiais</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+<style>
+  :root{
+    --bg: #e9edf0;
+    --card: #ffffff;
+    --ink: #1e293b;
+    --ink-soft: #64748b;
+    --line: #d7dce1;
+    --orange: #ea580c;
+    --orange-dark: #c2410c;
+    --orange-soft: #fdecdc;
+    --danger: #dc2626;
+    --ok: #16a34a;
+    --radius: 14px;
+  }
+
+  *{box-sizing:border-box}
+
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    background:
+      radial-gradient(circle at 1px 1px, rgba(30,41,59,0.06) 1px, transparent 0) 0 0/16px 16px,
+      var(--bg);
+    color:var(--ink);
+    min-height:100vh;
+    padding-bottom:40px;
+  }
+
+  header{
+    background:var(--ink);
+    color:#fff;
+    padding:18px 18px 22px;
+    position:sticky;
+    top:0;
+    z-index:10;
+    box-shadow:0 4px 12px rgba(0,0,0,0.15);
+  }
+  header .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  header h1{
+    margin:0;
+    font-size:1.25rem;
+    letter-spacing:0.02em;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  header h1 .bar{
+    width:6px;height:22px;background:var(--orange);border-radius:2px;display:inline-block;
+  }
+  header p{margin:4px 0 0;font-size:0.78rem;color:#cbd5e1}
+
+  #btnInstalar{
+    background:var(--orange);color:#fff;border:none;border-radius:999px;
+    padding:8px 14px;font-size:0.78rem;font-weight:600;white-space:nowrap;
+  }
+
+  main{max-width:640px;margin:0 auto;padding:16px}
+
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:18px;
+    margin-bottom:14px;
+  }
+
+  .card h2{
+    margin:0 0 12px;
+    font-size:0.72rem;
+    text-transform:uppercase;
+    letter-spacing:0.09em;
+    color:var(--ink-soft);
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .card h2 .num{
+    background:var(--orange-soft);color:var(--orange-dark);
+    width:20px;height:20px;border-radius:6px;
+    display:inline-flex;align-items:center;justify-content:center;
+    font-size:0.7rem;font-weight:700;
+  }
+
+  label{display:block;font-size:0.85rem;font-weight:600;margin-bottom:6px;color:var(--ink)}
+  .hint{font-size:0.76rem;color:var(--ink-soft);margin:4px 0 0}
+
+  input[type=text], textarea{
+    width:100%;padding:12px 13px;border:1.5px solid var(--line);border-radius:10px;
+    font-size:1rem;font-family:inherit;background:#fbfbfc;color:var(--ink);
+  }
+  input[type=text]:focus, textarea:focus{
+    outline:none;border-color:var(--orange);background:#fff;
+  }
+  textarea{min-height:110px;resize:vertical;line-height:1.45}
+
+  .field{margin-bottom:14px}
+  .field:last-child{margin-bottom:0}
+
+  /* --- Mic button: signature element --- */
+  .mic-wrap{display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px 0 14px}
+  .mic-btn{
+    position:relative;
+    width:88px;height:88px;border-radius:50%;
+    border:none;
+    background:var(--orange);
+    color:#fff;
+    display:flex;align-items:center;justify-content:center;
+    font-size:2rem;
+    box-shadow:0 6px 16px rgba(234,88,12,0.35);
+    cursor:pointer;
+  }
+  .mic-btn::before{
+    content:"";position:absolute;inset:-8px;border-radius:50%;
+    border:2px solid var(--orange);opacity:0;
+  }
+  .mic-btn.gravando{background:var(--danger);box-shadow:0 6px 16px rgba(220,38,38,0.4)}
+  .mic-btn.gravando::before{
+    opacity:1;
+    animation:pulso 1.4s ease-out infinite;
+  }
+  @keyframes pulso{
+    0%{transform:scale(1);opacity:0.6}
+    100%{transform:scale(1.55);opacity:0}
+  }
+  .mic-status{font-size:0.85rem;font-weight:600;color:var(--ink-soft)}
+  .mic-status.on{color:var(--danger)}
+
+  .btn-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+
+  button{
+    font-family:inherit;
+    font-size:0.92rem;font-weight:600;
+    padding:12px 16px;border-radius:10px;border:1.5px solid transparent;
+    cursor:pointer;min-height:46px;
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  }
+  .btn-primary{background:var(--orange);color:#fff}
+  .btn-primary:hover{background:var(--orange-dark)}
+  .btn-outline{background:#fff;border-color:var(--line);color:var(--ink)}
+  .btn-outline:hover{border-color:var(--orange);color:var(--orange-dark)}
+  .btn-ghost{background:transparent;color:var(--ink-soft);border-color:transparent;padding:8px 10px}
+  .btn-full{width:100%}
+  .btn-danger-outline{background:#fff;border-color:#fca5a5;color:var(--danger)}
+
+  table{width:100%;border-collapse:collapse;margin-top:4px}
+  th{
+    text-align:left;font-size:0.7rem;text-transform:uppercase;letter-spacing:0.05em;
+    color:var(--ink-soft);padding:6px 6px;border-bottom:2px solid var(--line);
+  }
+  td{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:middle}
+  td input{padding:9px 8px;font-size:0.92rem}
+  td:nth-child(1){width:64px}
+  td:nth-child(2){width:96px}
+  td:last-child{width:40px;text-align:center}
+
+  .del-btn{
+    background:transparent;border:none;color:var(--danger);font-size:1.15rem;
+    min-height:auto;padding:4px;line-height:1;
+  }
+
+  .empty-msg{
+    text-align:center;color:var(--ink-soft);font-size:0.85rem;padding:18px 0;
+  }
+
+  .toast{
+    position:fixed;left:50%;bottom:24px;transform:translateX(-50%);
+    background:var(--ink);color:#fff;padding:11px 18px;border-radius:999px;
+    font-size:0.86rem;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,0.25);
+    opacity:0;pointer-events:none;transition:opacity .25s, transform .25s;
+    z-index:50;max-width:88%;text-align:center;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast.erro{background:var(--danger)}
+  .toast.ok{background:var(--ok)}
+
+  datalist{display:none}
+
+  @media (max-width:400px){
+    .mic-btn{width:78px;height:78px;font-size:1.7rem}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="row">
+    <h1><span class="bar"></span>Lista de Materiais</h1>
+    <button id="btnInstalar" style="display:none">Instalar app</button>
+  </div>
+  <p>Fale os materiais, revise e gere o PDF para o cliente</p>
+</header>
+
+<main>
+
+  <!-- 1. Dados do cliente -->
+  <div class="card">
+    <h2><span class="num">1</span>Dados do cliente</h2>
+    <div class="field">
+      <label for="cliente">Nome do cliente</label>
+      <input type="text" id="cliente" placeholder="Ex: João da Silva">
+    </div>
+    <div class="field">
+      <label for="obra">Obra / endereço (opcional)</label>
+      <input type="text" id="obra" placeholder="Ex: Rua das Flores, 123">
+    </div>
+  </div>
+
+  <!-- 2. Ditado por voz -->
+  <div class="card">
+    <h2><span class="num">2</span>Gravar materiais por voz</h2>
+
+    <div class="mic-wrap">
+      <button class="mic-btn" id="btnMic" onclick="alternarGravacao()">🎤</button>
+      <div class="mic-status" id="micStatus">Toque para começar a falar</div>
+    </div>
+
+    <div class="field">
+      <label for="texto">Transcrição (pode editar antes de organizar)</label>
+      <textarea id="texto" placeholder="Ex: 10 sacos de cimento, 5 metros de fio, 2 latas de tinta branca..."></textarea>
+      <p class="hint">Fale naturalmente, um item após o outro. Não precisa seguir um formato fixo.</p>
+    </div>
+
+    <button class="btn-primary btn-full" onclick="processarTexto()">Organizar lista</button>
+  </div>
+
+  <!-- 3. Tabela de materiais -->
+  <div class="card">
+    <h2><span class="num">3</span>Lista de materiais</h2>
+    <table id="tabela">
+      <thead>
+        <tr><th>Qtd.</th><th>Unid.</th><th>Material</th><th></th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    <p class="empty-msg" id="msgVazia">Nenhum item ainda. Grave um áudio ou adicione manualmente.</p>
+
+    <datalist id="unidades">
+      <option value="sacos"><option value="unidades"><option value="metros">
+      <option value="kg"><option value="litros"><option value="latas">
+      <option value="barras"><option value="peças"><option value="caixas">
+      <option value="pacotes"><option value="rolos"><option value="m²"><option value="m³">
+    </datalist>
+
+    <div class="btn-row">
+      <button class="btn-outline" onclick="adicionarLinha()">+ Adicionar item</button>
+    </div>
+  </div>
+
+  <!-- 4. Observações -->
+  <div class="card">
+    <h2><span class="num">4</span>Observações (opcional)</h2>
+    <textarea id="observacoes" style="min-height:70px" placeholder="Ex: entregar até sexta-feira, prazo de pagamento, etc."></textarea>
+  </div>
+
+  <!-- 5. Ações -->
+  <div class="card">
+    <h2><span class="num">5</span>Finalizar</h2>
+    <div class="btn-row">
+      <button class="btn-primary btn-full" onclick="gerarPDF()">📄 Gerar PDF</button>
+    </div>
+    <div class="btn-row">
+      <button class="btn-outline btn-full" id="btnCompartilhar" onclick="compartilharPDF()">📤 Compartilhar PDF</button>
+    </div>
+    <div class="btn-row">
+      <button class="btn-danger-outline btn-full" onclick="novaLista()">🗑️ Começar nova lista</button>
+    </div>
+  </div>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- Toast ---------- */
+let toastTimer;
+function toast(msg, tipo=''){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast show ' + tipo;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=> el.classList.remove('show'), 2600);
+}
+
+/* ---------- Reconhecimento de voz ---------- */
+let recognition = null;
+let gravando = false;
+let deveContinuar = false; // usado para reiniciar automaticamente se o Chrome parar sozinho
+
+const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+if(SpeechRecognitionAPI){
+  recognition = new SpeechRecognitionAPI();
+  recognition.lang = 'pt-BR';
+  recognition.continuous = true;
+  recognition.interimResults = true;
+
+  recognition.onresult = function(event){
+    let texto = '';
+    for(let i=0;i<event.results.length;i++){
+      texto += event.results[i][0].transcript + ' ';
+    }
+    document.getElementById('texto').value = texto.trim();
+    salvarRascunho();
+  };
+
+  recognition.onerror = function(event){
+    if(event.error === 'no-speech') return; // silêncio momentâneo, ignora
+    if(event.error === 'not-allowed' || event.error === 'service-not-allowed'){
+      toast('Permita o uso do microfone nas configurações do navegador.', 'erro');
+      deveContinuar = false;
+      pararVisual();
+      return;
+    }
+    if(event.error === 'audio-capture'){
+      toast('Nenhum microfone encontrado.', 'erro');
+      deveContinuar = false;
+      pararVisual();
+    }
+  };
+
+  recognition.onend = function(){
+    // O Chrome no Android às vezes encerra sozinho após alguns segundos de silêncio.
+    // Se o usuário ainda não pediu para parar, reinicia automaticamente.
+    if(deveContinuar){
+      try{ recognition.start(); } catch(e){}
+    } else {
+      pararVisual();
+    }
+  };
+}
+
+function alternarGravacao(){
+  if(!recognition){
+    toast('Seu navegador não suporta reconhecimento de voz. Use o Chrome no Android.', 'erro');
+    return;
+  }
+  if(gravando){
+    deveContinuar = false;
+    recognition.stop();
+  } else {
+    deveContinuar = true;
+    try{
+      recognition.start();
+      gravando = true;
+      document.getElementById('btnMic').classList.add('gravando');
+      const st = document.getElementById('micStatus');
+      st.textContent = 'Ouvindo... toque para parar';
+      st.classList.add('on');
+    }catch(e){
+      // já estava iniciado
+    }
+  }
+}
+
+function pararVisual(){
+  gravando = false;
+  document.getElementById('btnMic').classList.remove('gravando');
+  const st = document.getElementById('micStatus');
+  st.textContent = 'Toque para começar a falar';
+  st.classList.remove('on');
+}
+
+/* ---------- Tabela de materiais ---------- */
+function atualizarMsgVazia(){
+  const linhas = document.querySelectorAll('#tabela tbody tr').length;
+  document.getElementById('msgVazia').style.display = linhas ? 'none' : 'block';
+}
+
+function adicionarLinha(q='', u='', m=''){
+  const tbody = document.querySelector('#tabela tbody');
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td><input type="text" value="${escapeHtml(q)}" inputmode="decimal"></td>
+    <td><input type="text" value="${escapeHtml(u)}" list="unidades"></td>
+    <td><input type="text" value="${escapeHtml(m)}" placeholder="material"></td>
+    <td><button class="del-btn" onclick="this.closest('tr').remove(); atualizarMsgVazia(); salvarRascunho();">✕</button></td>`;
+  tbody.appendChild(tr);
+  tbody.querySelectorAll('input').forEach(inp => inp.addEventListener('input', salvarRascunho));
+  atualizarMsgVazia();
+}
+
+function escapeHtml(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+/* ---------- Interpretação do texto falado ---------- */
+const UNIDADES = [
+  'sacos?','barras?','metros?','unidades?','kg','quilos?','litros?','latas?',
+  'rolos?','pe[cç]as?','caixas?','pacotes?','toneladas?','placas?','folhas?',
+  'blocos?','tijolos?','baldes?','carrinhos?','d[uú]zias?','pares?','conjuntos?',
+  'jogos?','m²','m2','m³','m3','cm','mm'
+];
+const UNIDADE_REGEX = new RegExp('^(' + UNIDADES.join('|') + ')(?=\\s|$)\\s*(?:de\\s+)?', 'i');
+
+function dividirEmSegmentos(texto){
+  return texto
+    .split(/[,.;\n]|(?:\s+e\s+(?=\d))/i)
+    .map(s => s.trim())
+    .filter(Boolean);
+}
+
+function interpretarSegmento(segmento){
+  // Procura o primeiro número em qualquer posição do trecho, ignorando
+  // palavras de preenchimento antes dele (ex: "também preciso de 3 sacos...").
+  const comNumero = segmento.match(/(\d+(?:[.,]\d+)?)\s*([\s\S]*)$/);
+
+  if(!comNumero){
+    return { qtd: '', unidade: '', material: segmento.trim() };
+  }
+
+  const qtd = comNumero[1].replace(',', '.');
+  let resto = comNumero[2].trim();
+
+  const matchUnidade = resto.match(UNIDADE_REGEX);
+  if(matchUnidade){
+    return {
+      qtd,
+      unidade: matchUnidade[1],
+      material: resto.slice(matchUnidade[0].length).trim()
+    };
+  }
+
+  const matchDe = resto.match(/^de\s+/i);
+  return {
+    qtd,
+    unidade: '',
+    material: matchDe ? resto.slice(matchDe[0].length).trim() : resto
+  };
+}
+
+function processarTexto(){
+  const texto = document.getElementById('texto').value.trim();
+  if(!texto){
+    toast('Grave ou digite o texto antes de organizar.', 'erro');
+    return;
+  }
+
+  document.querySelector('#tabela tbody').innerHTML = '';
+
+  const segmentos = dividirEmSegmentos(texto);
+  let itensValidos = 0;
+
+  segmentos.forEach(seg => {
+    const item = interpretarSegmento(seg);
+    if(item.material){
+      adicionarLinha(item.qtd, item.unidade, item.material);
+      itensValidos++;
+    }
+  });
+
+  if(itensValidos === 0){
+    toast('Não consegui identificar itens. Adicione manualmente.', 'erro');
+  } else {
+    toast(itensValidos + ' item(ns) organizados. Confira antes de gerar o PDF.', 'ok');
+  }
+  salvarRascunho();
+}
+
+/* ---------- Rascunho automático (apenas a lista atual) ---------- */
+function salvarRascunho(){
+  const dados = {
+    cliente: document.getElementById('cliente').value,
+    obra: document.getElementById('obra').value,
+    texto: document.getElementById('texto').value,
+    observacoes: document.getElementById('observacoes').value,
+    itens: []
+  };
+  document.querySelectorAll('#tabela tbody tr').forEach(tr=>{
+    const inputs = tr.querySelectorAll('input');
+    dados.itens.push({ qtd: inputs[0].value, unidade: inputs[1].value, material: inputs[2].value });
+  });
+  localStorage.setItem('rascunhoListaMateriais', JSON.stringify(dados));
+}
+
+function carregarRascunho(){
+  const dados = JSON.parse(localStorage.getItem('rascunhoListaMateriais') || 'null');
+  if(!dados) { atualizarMsgVazia(); return; }
+
+  document.getElementById('cliente').value = dados.cliente || '';
+  document.getElementById('obra').value = dados.obra || '';
+  document.getElementById('texto').value = dados.texto || '';
+  document.getElementById('observacoes').value = dados.observacoes || '';
+  (dados.itens || []).forEach(i => adicionarLinha(i.qtd, i.unidade, i.material));
+  atualizarMsgVazia();
+}
+
+function novaLista(){
+  if(!confirm('Isso vai apagar a lista atual (cliente, texto e itens). Deseja continuar?')) return;
+  localStorage.removeItem('rascunhoListaMateriais');
+  document.getElementById('cliente').value = '';
+  document.getElementById('obra').value = '';
+  document.getElementById('texto').value = '';
+  document.getElementById('observacoes').value = '';
+  document.querySelector('#tabela tbody').innerHTML = '';
+  atualizarMsgVazia();
+  toast('Nova lista iniciada.', 'ok');
+}
+
+document.getElementById('cliente').addEventListener('input', salvarRascunho);
+document.getElementById('obra').addEventListener('input', salvarRascunho);
+document.getElementById('texto').addEventListener('input', salvarRascunho);
+document.getElementById('observacoes').addEventListener('input', salvarRascunho);
+
+window.addEventListener('load', carregarRascunho);
+
+/* ---------- Geração de PDF ---------- */
+function coletarItens(){
+  const linhas = [];
+  document.querySelectorAll('#tabela tbody tr').forEach(tr=>{
+    const inputs = tr.querySelectorAll('input');
+    const qtd = inputs[0].value.trim();
+    const unidade = inputs[1].value.trim();
+    const material = inputs[2].value.trim();
+    if(material) linhas.push([qtd, unidade, material]);
+  });
+  return linhas;
+}
+
+function montarPDF(){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+
+  const cliente = document.getElementById('cliente').value.trim() || '-';
+  const obra = document.getElementById('obra').value.trim();
+  const observacoes = document.getElementById('observacoes').value.trim();
+  const itens = coletarItens();
+
+  doc.setFontSize(18);
+  doc.setTextColor(30,41,59);
+  doc.text('LISTA DE MATERIAIS', 14, 18);
+
+  doc.setDrawColor(234,88,12);
+  doc.setLineWidth(1);
+  doc.line(14, 22, 196, 22);
+
+  doc.setFontSize(11);
+  doc.setTextColor(60,60,60);
+  let y = 32;
+  doc.text('Cliente: ' + cliente, 14, y);
+  y += 7;
+  if(obra){ doc.text('Obra/Endereço: ' + obra, 14, y); y += 7; }
+  doc.text('Data: ' + new Date().toLocaleDateString('pt-BR'), 14, y);
+  y += 6;
+
+  doc.autoTable({
+    startY: y + 4,
+    head: [['Qtd.', 'Unidade', 'Material']],
+    body: itens.length ? itens : [['-', '-', 'Nenhum item']],
+    styles: { fontSize: 11, cellPadding: 4 },
+    headStyles: { fillColor: [30,41,59], textColor: 255 },
+    columnStyles: { 0: { cellWidth: 25 }, 1: { cellWidth: 35 } }
+  });
+
+  let finalY = doc.lastAutoTable.finalY + 10;
+
+  if(observacoes){
+    doc.setFontSize(11);
+    doc.setTextColor(30,41,59);
+    doc.text('Observações:', 14, finalY);
+    finalY += 6;
+    const linhasObs = doc.splitTextToSize(observacoes, 182);
+    doc.setTextColor(80,80,80);
+    doc.text(linhasObs, 14, finalY);
+  }
+
+  return doc;
+}
+
+function gerarPDF(){
+  if(coletarItens().length === 0){
+    if(!confirm('A lista está vazia. Gerar o PDF mesmo assim?')) return;
+  }
+  const doc = montarPDF();
+  const nomeCliente = (document.getElementById('cliente').value.trim() || 'cliente').replace(/\s+/g,'_');
+  doc.save('lista_materiais_' + nomeCliente + '.pdf');
+}
+
+async function compartilharPDF(){
+  const doc = montarPDF();
+  const nomeCliente = (document.getElementById('cliente').value.trim() || 'cliente').replace(/\s+/g,'_');
+  const nomeArquivo = 'lista_materiais_' + nomeCliente + '.pdf';
+
+  const blob = doc.output('blob');
+  const arquivo = new File([blob], nomeArquivo, { type: 'application/pdf' });
+
+  if(navigator.canShare && navigator.canShare({ files: [arquivo] })){
+    try{
+      await navigator.share({
+        files: [arquivo],
+        title: 'Lista de materiais',
+        text: 'Segue a lista de materiais.'
+      });
+    }catch(e){
+      // usuário cancelou o compartilhamento — sem problema
+    }
+  } else {
+    toast('Compartilhamento direto não é suportado aqui. Baixando o PDF...', 'erro');
+    doc.save(nomeArquivo);
+  }
+}
+
+/* ---------- Instalação como app (PWA) ---------- */
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('btnInstalar').style.display = 'inline-flex';
+});
+
+document.getElementById('btnInstalar').addEventListener('click', async () => {
+  if(!deferredPrompt) return;
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById('btnInstalar').style.display = 'none';
+});
+
+/* ---------- Service worker (offline) ---------- */
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+</script>
+
+</body>
+</html>
